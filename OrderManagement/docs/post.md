@@ -45,6 +45,6 @@ Attached with this post:
 
 This project reflects the kind of engineering I enjoy most: building systems that are **clean, scalable, reliable, and ready for enterprise realities**.
 
-🔗 **GitHub Repository:** `https://github.com/<your-username>/<your-repo-name>`
+🔗 **GitHub Repository:** `https://github.com/RohitExo/OrderManagement-Distributed-Event-Driven-Platform`
 
 #DotNet #CSharp #MassTransit #AzureServiceBus #SQLServer #DistributedSystems #EventDrivenArchitecture #OutboxPattern #SoftwareEngineering #BackendDevelopment #EnterpriseArchitecture #CleanArchitecture
