@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Order Management System</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --blue:#2563EB;--blue-dark:#1D4ED8;--blue-pale:#EFF6FF;--blue-border:#BFDBFE;
+  --green:#16A34A;--green-pale:#DCFCE7;
+  --amber:#D97706;--amber-pale:#FEF3C7;
+  --red:#DC2626;--red-pale:#FEE2E2;
+  --bg:#F1F5F9;--surface:#FFFFFF;--border:#E2E8F0;
+  --text:#1E293B;--muted:#64748B;
+  --r:10px;
+  --shadow:0 1px 3px rgba(0,0,0,.1),0 1px 2px rgba(0,0,0,.06);
+  --shadow-lg:0 4px 12px rgba(0,0,0,.1);
+}
+
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+     background:var(--bg);color:var(--text);min-height:100vh}
+
+/* ── Header ─────────────────────────────────── */
+header{background:var(--blue);color:#fff;padding:.9rem 1.8rem;
+       display:flex;align-items:center;gap:12px;
+       box-shadow:var(--shadow-lg);position:sticky;top:0;z-index:100}
+header .logo{font-size:1.7rem}
+header h1{font-size:1.25rem;font-weight:700;letter-spacing:-.02em}
+header .sub{font-size:.75rem;opacity:.75;margin-top:1px}
+.api-badge{margin-left:auto;background:rgba(255,255,255,.15);
+           border:1px solid rgba(255,255,255,.25);border-radius:6px;
+           padding:.25rem .65rem;font-size:.75rem;font-family:monospace}
+
+/* ── Layout ─────────────────────────────────── */
+.layout{max-width:1320px;margin:0 auto;padding:1.4rem;
+        display:grid;grid-template-columns:1fr 390px;gap:1.4rem;align-items:start}
+@media(max-width:960px){.layout{grid-template-columns:1fr}}
+
+/* ── Card ───────────────────────────────────── */
+.card{background:var(--surface);border:1px solid var(--border);
+      border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
+.card-head{padding:.85rem 1.2rem;border-bottom:1px solid var(--border);
+           background:#F8FAFC;display:flex;align-items:center;justify-content:space-between}
+.card-head h2{font-size:.95rem;font-weight:700;display:flex;align-items:center;gap:7px}
+.card-body{padding:1.2rem}
+
+/* ── Filters ────────────────────────────────── */
+.filters{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem}
+.filters select,.filters input[type=text]{
+  padding:.38rem .7rem;border:1px solid var(--border);border-radius:6px;
+  font-size:.82rem;background:#fff;color:var(--text);cursor:pointer}
+.filters select:focus,.filters input:focus{outline:none;border-color:var(--blue)}
+
+/* ── Inventory table ────────────────────────── */
+.inv-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.875rem}
+thead th{padding:.55rem .9rem;font-size:.72rem;font-weight:700;text-transform:uppercase;
+         letter-spacing:.05em;color:var(--muted);background:#F8FAFC;
+         border-bottom:1px solid var(--border);white-space:nowrap}
+tbody td{padding:.72rem .9rem;border-bottom:1px solid var(--border);vertical-align:middle}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover td{background:#F8FAFC}
+tbody tr.row-selected td{background:var(--blue-pale)}
+
+.item-name{font-weight:600}
+.item-sub{font-size:.75rem;color:var(--muted);margin-top:2px}
+
+.badge{display:inline-block;padding:.18rem .52rem;border-radius:99px;
+       font-size:.7rem;font-weight:700;letter-spacing:.03em}
+.cat-badge{background:var(--blue-pale);color:var(--blue)}
+.stock-ok{color:var(--green);font-weight:700}
+.stock-low{color:var(--amber);font-weight:700}
+.stock-out{color:var(--red);font-weight:700}
+
+.btn-sel{padding:.28rem .65rem;border:1.5px solid var(--blue);border-radius:6px;
+         background:#fff;color:var(--blue);font-size:.78rem;font-weight:700;
+         cursor:pointer;transition:.15s;white-space:nowrap}
+.btn-sel:hover,.btn-sel.active{background:var(--blue);color:#fff}
+.btn-sel:disabled{border-color:var(--border);color:var(--muted);cursor:not-allowed;background:#fff}
+
+/* ── Order sidebar ──────────────────────────── */
+.sel-preview{background:var(--blue-pale);border:1px solid var(--blue-border);
+             border-radius:8px;padding:.8rem 1rem;margin-bottom:1.1rem;
+             display:flex;justify-content:space-between;align-items:center}
+.sel-preview.hidden{display:none}
+.pname{font-weight:700;color:var(--blue)}
+.psku{font-size:.75rem;color:var(--muted);margin-top:2px}
+.pprice{font-weight:700;color:var(--text);font-size:1rem}
+
+.form-group{margin-bottom:.95rem}
+label{display:block;font-size:.75rem;font-weight:700;text-transform:uppercase;
+      letter-spacing:.04em;color:var(--muted);margin-bottom:.32rem}
+.form-ctrl{width:100%;padding:.58rem .85rem;border:1px solid var(--border);
+           border-radius:7px;font-size:.9rem;color:var(--text);background:#fff;
+           transition:.15s}
+.form-ctrl:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.15)}
+.qty-hint{font-size:.75rem;color:var(--muted);margin-top:.28rem}
+
+.summary{border-top:1px solid var(--border);padding-top:.9rem;margin-top:.4rem}
+.s-row{display:flex;justify-content:space-between;font-size:.85rem;
+       color:var(--muted);margin-bottom:.3rem}
+.s-row.total{font-size:.95rem;font-weight:700;color:var(--text);
+             margin-top:.6rem;padding-top:.6rem;border-top:1px solid var(--border)}
+
+.btn-primary{width:100%;padding:.75rem;background:var(--blue);color:#fff;
+             border:none;border-radius:8px;font-size:.95rem;font-weight:700;
+             cursor:pointer;transition:.15s;margin-top:.6rem;letter-spacing:.01em}
+.btn-primary:hover:not(:disabled){background:var(--blue-dark)}
+.btn-primary:active:not(:disabled){transform:scale(.98)}
+.btn-primary:disabled{background:#94A3B8;cursor:not-allowed}
+
+.status-bar{margin-top:.85rem;padding:.65rem .9rem;border-radius:7px;
+            font-size:.84rem;font-weight:500;display:none;align-items:center;gap:8px}
+.status-bar.show{display:flex}
+.status-bar.ok  {background:var(--green-pale);color:#15803D}
+.status-bar.err {background:var(--red-pale);color:#B91C1C}
+.status-bar.wait{background:var(--blue-pale);color:var(--blue)}
+
+/* ── Icon button ────────────────────────────── */
+.btn-icon{background:none;border:1px solid var(--border);border-radius:6px;
+          padding:.32rem .6rem;cursor:pointer;font-size:.9rem;color:var(--muted);transition:.15s}
+.btn-icon:hover{background:var(--bg);color:var(--text)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spinning{animation:spin .7s linear infinite;display:inline-block}
+
+/* ── Toast ──────────────────────────────────── */
+#toasts{position:fixed;top:1rem;right:1rem;z-index:9999;
+        display:flex;flex-direction:column;gap:.5rem}
+.toast{padding:.75rem 1rem;border-radius:9px;font-size:.86rem;font-weight:500;
+       box-shadow:var(--shadow-lg);display:flex;align-items:flex-start;
+       gap:10px;min-width:280px;max-width:380px;
+       animation:slideIn .25s ease;transition:opacity .35s}
+@keyframes slideIn{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+.toast.ok  {background:var(--green-pale);color:#15803D;border-left:4px solid var(--green)}
+.toast.err {background:var(--red-pale);color:#B91C1C;border-left:4px solid var(--red)}
+.toast.info{background:var(--blue-pale);color:var(--blue);border-left:4px solid var(--blue)}
+.toast-close{margin-left:auto;cursor:pointer;font-size:.85rem;opacity:.6;flex-shrink:0}
+
+/* ── Empty / loading ────────────────────────── */
+.empty-state{text-align:center;padding:3rem 1rem;color:var(--muted)}
+.empty-state .ei{font-size:2.4rem;margin-bottom:.6rem}
+.empty-state p{font-size:.88rem}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════ HEADER -->
+<header>
+  <div class="logo">🛒</div>
+  <div>
+    <h1>Order Management System</h1>
+    <div class="sub">Azure Service Bus · Distributed Architecture</div>
+  </div>
+  <div class="api-badge">localhost:5050</div>
+</header>
+
+<!-- ═══════════════════════════════════════════ MAIN -->
+<div class="layout">
+
+  <!-- ── INVENTORY ───────────────────────────── -->
+  <div class="card">
+    <div class="card-head">
+      <h2>📦 Inventory</h2>
+      <div style="display:flex;gap:.5rem;align-items:center">
+        <span id="itemCount" style="font-size:.78rem;color:var(--muted)"></span>
+        <button class="btn-icon" id="refreshBtn" onclick="loadInventory()" title="Refresh inventory">
+          <span id="refreshIcon">⟳</span>
+        </button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="filters">
+        <select id="catFilter" onchange="applyFilters()">
+          <option value="">All Categories</option>
+        </select>
+        <select id="stockFilter" onchange="applyFilters()">
+          <option value="">All Stock</option>
+          <option value="ok">In Stock</option>
+          <option value="low">Low Stock ⚠️</option>
+          <option value="out">Out of Stock</option>
+        </select>
+        <input type="text" id="searchBox" placeholder="🔍 Search items…"
+               oninput="applyFilters()" style="min-width:160px" />
+      </div>
+      <div class="inv-wrap" id="invContainer">
+        <div class="empty-state"><div class="ei">⏳</div><p>Loading inventory…</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── ORDER FORM ──────────────────────────── -->
+  <div>
+    <div class="card">
+      <div class="card-head">
+        <h2>🛍️ Place Order</h2>
+      </div>
+      <div class="card-body">
+
+        <!-- Selected item preview -->
+        <div class="sel-preview hidden" id="selPreview">
+          <div>
+            <div class="pname" id="pvName"></div>
+            <div class="psku" id="pvSku"></div>
+          </div>
+          <div class="pprice" id="pvPrice"></div>
+        </div>
+
+        <form id="orderForm" onsubmit="placeOrder(event)" novalidate>
+
+          <div class="form-group">
+            <label>Item *</label>
+            <select id="itemSel" class="form-ctrl" required onchange="onItemChange()">
+              <option value="">— Select an item —</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Quantity *</label>
+            <input type="number" id="qtyInput" class="form-ctrl"
+                   min="1" value="1" required oninput="updateSummary()" />
+            <div class="qty-hint" id="qtyHint"></div>
+          </div>
+
+          <div class="form-group">
+            <label>Customer Email *</label>
+            <input type="email" id="emailInput" class="form-ctrl"
+                   placeholder="customer@example.com" required />
+          </div>
+
+          <!-- Order summary -->
+          <div class="summary" id="summary" style="display:none">
+            <div class="s-row"><span>Unit price</span><span id="sUnit">—</span></div>
+            <div class="s-row"><span>Quantity</span><span id="sQty">—</span></div>
+            <div class="s-row total"><span>Total</span><span id="sTotal">—</span></div>
+          </div>
+
+          <button type="submit" id="submitBtn" class="btn-primary">Place Order →</button>
+          <div class="status-bar" id="statusBar"></div>
+        </form>
+
+      </div>
+    </div>
+
+    <p style="text-align:center;margin-top:.7rem;font-size:.78rem;color:var(--muted)">
+      📄 <a href="/swagger" target="_blank" style="color:var(--blue)">Swagger UI</a>
+      &nbsp;·&nbsp; Inventory.Worker deducts stock · Notification.Worker sends email
+    </p>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════════════ TOASTS -->
+<div id="toasts"></div>
+
+<!-- ═══════════════════════════════════════════ SCRIPT -->
+<script>
+const API   = '/api/ordermanagement';
+let allItems   = [];
+let selItem    = null;
+
+// ─── Format helpers ────────────────────────────────────────
+const money = n => '$' + (+n).toFixed(2);
+
+function stockCls(i){
+  if(i.quantityOnHand===0)               return 'stock-out';
+  if(i.quantityOnHand<=i.reorderLevel)   return 'stock-low';
+  return 'stock-ok';
+}
+function stockLbl(i){
+  if(i.quantityOnHand===0)               return 'Out of stock';
+  if(i.quantityOnHand<=i.reorderLevel)   return i.quantityOnHand+' ⚠️';
+  return i.quantityOnHand+'';
+}
+
+// ─── Toast ─────────────────────────────────────────────────
+function toast(msg, type='info', ms=5000){
+  const el=document.createElement('div');
+  el.className=`toast ${type}`;
+  const ico = type==='ok'?'✅':type==='err'?'❌':'ℹ️';
+  el.innerHTML=`<span>${ico}</span><span style="flex:1">${msg}</span><span class="toast-close" onclick="this.parentElement.remove()">✕</span>`;
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(()=>{ el.style.opacity='0'; setTimeout(()=>el.remove(),380); }, ms);
+}
+
+// ─── Status bar ────────────────────────────────────────────
+function setStatus(msg,type){
+  const el=document.getElementById('statusBar');
+  const ico=type==='ok'?'✅':type==='err'?'❌':'⏳';
+  el.className=`status-bar show ${type}`;
+  el.innerHTML=`<span>${ico}</span><span>${msg}</span>`;
+  if(type!=='wait') setTimeout(()=>el.classList.remove('show'),6000);
+}
+
+// ─── Load inventory ────────────────────────────────────────
+async function loadInventory(){
+  const icon=document.getElementById('refreshIcon');
+  icon.className='spinning'; icon.textContent='⟳';
+  try{
+    const r=await fetch(`${API}/inventory`);
+    if(!r.ok) throw new Error(`HTTP ${r.status}`);
+    allItems=await r.json();
+    buildCategoryFilter();
+    buildDropdown();
+    applyFilters();
+    document.getElementById('itemCount').textContent=`${allItems.length} items`;
+  }catch(e){
+    document.getElementById('invContainer').innerHTML=
+      `<div class="empty-state"><div class="ei">⚠️</div><p>Failed to load inventory.<br><small>${e.message}</small></p></div>`;
+    toast('Cannot reach API: '+e.message,'err');
+  }finally{
+    icon.className=''; icon.textContent='⟳';
+  }
+}
+
+function buildCategoryFilter(){
+  const cats=[...new Set(allItems.map(i=>i.category).filter(Boolean))].sort();
+  const sel=document.getElementById('catFilter');
+  const cur=sel.value;
+  sel.innerHTML='<option value="">All Categories</option>'+
+    cats.map(c=>`<option value="${c}"${c===cur?' selected':''}>${c}</option>`).join('');
+}
+
+function buildDropdown(){
+  const sel=document.getElementById('itemSel');
+  const cur=sel.value;
+  sel.innerHTML='<option value="">— Select an item —</option>'+
+    allItems
+      .filter(i=>i.quantityOnHand>0)
+      .map(i=>`<option value="${i.inventoryItemId}">${i.itemName} — ${money(i.unitPrice)} (${i.quantityOnHand} left)</option>`)
+      .join('');
+  if(cur) sel.value=cur;
+}
+
+function applyFilters(){
+  const cat  =document.getElementById('catFilter').value;
+  const stock=document.getElementById('stockFilter').value;
+  const q    =document.getElementById('searchBox').value.toLowerCase();
+  let items=allItems;
+  if(cat)             items=items.filter(i=>i.category===cat);
+  if(stock==='ok')    items=items.filter(i=>i.quantityOnHand>i.reorderLevel);
+  if(stock==='low')   items=items.filter(i=>i.quantityOnHand>0&&i.quantityOnHand<=i.reorderLevel);
+  if(stock==='out')   items=items.filter(i=>i.quantityOnHand===0);
+  if(q)               items=items.filter(i=>(i.itemName+i.sku+(i.description??'')+(i.category??'')).toLowerCase().includes(q));
+  renderTable(items);
+}
+
+function renderTable(items){
+  const el=document.getElementById('invContainer');
+  if(!items.length){
+    el.innerHTML=`<div class="empty-state"><div class="ei">📭</div><p>No items match the filter.</p></div>`;
+    return;
+  }
+  el.innerHTML=`
+  <table>
+    <thead><tr>
+      <th>Item</th><th>Category</th><th>Price</th><th>In Stock</th><th>Action</th>
+    </tr></thead>
+    <tbody>
+      ${items.map(i=>{
+        const isSel=selItem?.inventoryItemId===i.inventoryItemId;
+        return `
+        <tr id="row-${i.inventoryItemId}" class="${isSel?'row-selected':''}"
+            onclick="selectItem(${i.inventoryItemId})" style="cursor:pointer">
+          <td>
+            <div class="item-name">${i.itemName}</div>
+            <div class="item-sub">${i.description??''} <span style="color:#94A3B8">${i.sku}</span></div>
+          </td>
+          <td>${i.category?`<span class="badge cat-badge">${i.category}</span>`:'—'}</td>
+          <td style="font-weight:700">${money(i.unitPrice)}</td>
+          <td><span class="${stockCls(i)}">${stockLbl(i)}</span></td>
+          <td>
+            <button class="btn-sel ${isSel?'active':''}"
+                    onclick="event.stopPropagation();selectItem(${i.inventoryItemId})"
+                    ${i.quantityOnHand===0?'disabled':''}>
+              ${isSel?'✓ Selected':'Order'}
+            </button>
+          </td>
+        </tr>`;
+      }).join('')}
+    </tbody>
+  </table>`;
+}
+
+// ─── Select item ────────────────────────────────────────────
+function selectItem(id){
+  const item=allItems.find(i=>i.inventoryItemId===id);
+  if(!item||item.quantityOnHand===0) return;
+  selItem=item;
+
+  // sync dropdown
+  document.getElementById('itemSel').value=id;
+
+  // preview panel
+  document.getElementById('selPreview').classList.remove('hidden');
+  document.getElementById('pvName').textContent =item.itemName;
+  document.getElementById('pvSku').textContent  =item.sku+(item.category?' · '+item.category:'');
+  document.getElementById('pvPrice').textContent=money(item.unitPrice);
+
+  // qty limits
+  const qi=document.getElementById('qtyInput');
+  qi.max=item.quantityOnHand;
+  if(+qi.value>item.quantityOnHand) qi.value=1;
+  document.getElementById('qtyHint').textContent=
+    `Available: ${item.quantityOnHand} unit${item.quantityOnHand!==1?'s':''}`;
+
+  updateSummary();
+  applyFilters();   // re-render highlights
+  document.getElementById('qtyInput').focus();
+}
+
+function onItemChange(){
+  const v=document.getElementById('itemSel').value;
+  if(!v){ selItem=null; document.getElementById('selPreview').classList.add('hidden'); updateSummary(); return; }
+  selectItem(parseInt(v));
+}
+
+// ─── Order summary ──────────────────────────────────────────
+function updateSummary(){
+  const sum=document.getElementById('summary');
+  if(!selItem){ sum.style.display='none'; return; }
+  const qty=parseInt(document.getElementById('qtyInput').value)||0;
+  sum.style.display='';
+  document.getElementById('sUnit').textContent=money(selItem.unitPrice);
+  document.getElementById('sQty').textContent =qty;
+  document.getElementById('sTotal').textContent=money(selItem.unitPrice*qty);
+}
+
+// ─── Place order ────────────────────────────────────────────
+async function placeOrder(e){
+  e.preventDefault();
+
+  const itemId=parseInt(document.getElementById('itemSel').value);
+  const qty   =parseInt(document.getElementById('qtyInput').value);
+  const email =document.getElementById('emailInput').value.trim();
+
+  if(!itemId)        { toast('Please select an item.','err'); return; }
+  if(qty<1)          { toast('Quantity must be ≥ 1.','err'); return; }
+  if(!email)         { toast('Please enter a customer email.','err'); return; }
+  if(selItem && qty>selItem.quantityOnHand){
+    toast(`Only ${selItem.quantityOnHand} unit(s) in stock.`,'err'); return;
+  }
+
+  const btn=document.getElementById('submitBtn');
+  btn.disabled=true; btn.textContent='⏳ Placing order…';
+  setStatus('Publishing to Azure Service Bus…','wait');
+
+  try{
+    const res=await fetch(`${API}/order`,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({inventoryItemId:itemId,quantity:qty,customerEmail:email})
+    });
+    if(!res.ok){
+      const body=await res.json().catch(()=>({error:`HTTP ${res.status}`}));
+      throw new Error(body.error??`HTTP ${res.status}`);
+    }
+
+    toast(
+      `✅ Order placed! Event sent to Service Bus.<br>
+       <small>Inventory.Worker will deduct stock · Notification.Worker will email <strong>${email}</strong></small>`,
+      'ok', 8000
+    );
+    setStatus('Order accepted & published to Service Bus ✅','ok');
+    resetForm();
+    setTimeout(loadInventory, 900);   // refresh stock after workers process
+  }catch(err){
+    toast(err.message,'err',8000);
+    setStatus(err.message,'err');
+  }finally{
+    btn.disabled=false; btn.textContent='Place Order →';
+  }
+}
+
+function resetForm(){
+  document.getElementById('orderForm').reset();
+  document.getElementById('selPreview').classList.add('hidden');
+  document.getElementById('summary').style.display='none';
+  document.getElementById('qtyHint').textContent='';
+  selItem=null;
+}
+
+// ─── Boot ───────────────────────────────────────────────────
+loadInventory();
+</script>
+</body>
+</html>

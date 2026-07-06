@@ -1,0 +1,9 @@
+<Solution>
+  <Project Path="../Database/Database.sqlproj" Id="3fb22122-5f72-4aee-a296-d86fe52f1502">
+    <Build />
+    <Deploy />
+  </Project>
+  <Project Path="../Inventory.Worker/Inventory.Worker.Consumer.csproj" />
+  <Project Path="../Notification.Worker/Notification.Worker.Consumer.csproj" />
+  <Project Path="OrderManagement.csproj" />
+</Solution>

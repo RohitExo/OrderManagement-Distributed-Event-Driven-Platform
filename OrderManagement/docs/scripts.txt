@@ -1,0 +1,87 @@
+CREATE TABLE dbo.InventoryItems
+(
+    InventoryItemId     INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_InventoryItems PRIMARY KEY,
+    Sku                 NVARCHAR(50)  NOT NULL CONSTRAINT UQ_InventoryItems_Sku UNIQUE,
+    ItemName            NVARCHAR(200) NOT NULL,
+    Description         NVARCHAR(500) NULL,
+    Category            NVARCHAR(100) NULL,
+    UnitPrice           DECIMAL(18,2) NOT NULL,
+    QuantityOnHand      INT NOT NULL CONSTRAINT CK_InventoryItems_QuantityOnHand CHECK (QuantityOnHand >= 0),
+    ReorderLevel        INT NOT NULL CONSTRAINT DF_InventoryItems_ReorderLevel DEFAULT (10),
+    IsActive            BIT NOT NULL CONSTRAINT DF_InventoryItems_IsActive DEFAULT (1),
+    CreatedAtUtc        DATETIME2(3) NOT NULL CONSTRAINT DF_InventoryItems_CreatedAtUtc DEFAULT (SYSUTCDATETIME()),
+    UpdatedAtUtc        DATETIME2(3) NULL
+);
+GO
+
+INSERT INTO dbo.InventoryItems
+(
+    Sku,
+    ItemName,
+    Description,
+    Category,
+    UnitPrice,
+    QuantityOnHand,
+    ReorderLevel,
+    IsActive
+)
+VALUES
+('SKU-1001', 'Wireless Mouse', '2.4GHz ergonomic wireless mouse', 'Electronics', 19.99, 120, 20, 1),
+('SKU-1002', 'Mechanical Keyboard', 'RGB mechanical keyboard with blue switches', 'Electronics', 59.99, 75, 15, 1),
+('SKU-1003', 'USB-C Cable', '1 meter braided USB-C charging cable', 'Accessories', 9.99, 500, 50, 1),
+('SKU-1004', 'Laptop Stand', 'Aluminium adjustable laptop stand', 'Accessories', 34.50, 45, 10, 1),
+('SKU-1005', 'Noise Cancelling Headphones', 'Over-ear wireless headphones', 'Electronics', 129.00, 30, 8, 1),
+('SKU-1006', 'Office Chair', 'Ergonomic chair with lumbar support', 'Furniture', 249.99, 18, 5, 1),
+('SKU-1007', 'Desk Lamp', 'LED desk lamp with touch control', 'Furniture', 27.25, 65, 10, 1),
+('SKU-1008', 'Notebook Pack', 'Pack of 5 ruled notebooks', 'Stationery', 14.75, 200, 25, 1);
+GO
+
+
+SELECT * FROM dbo.InventoryItems
+
+
+CREATE TABLE dbo.OutboxMessage
+(
+    OutboxMessageId BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    MessageId UNIQUEIDENTIFIER NOT NULL,
+    MessageType NVARCHAR(200) NOT NULL,
+    Headers NVARCHAR(MAX) NULL,
+    Body NVARCHAR(MAX) NOT NULL,
+    CorrelationId UNIQUEIDENTIFIER NULL,
+    ConversationId UNIQUEIDENTIFIER NULL,
+    SentTime DATETIME2(3) NULL,
+    CreatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+    Status NVARCHAR(50) NOT NULL DEFAULT 'Pending',
+    RetryCount INT NOT NULL DEFAULT 0
+);
+
+ALter Table dbo.OutboxMessage 
+Alter Column ProcessedAtUtc DATETIME2(3) NULL 
+
+Select * from dbo.OutboxMessage
+
+CREATE TABLE dbo.OutboxState
+(
+    OutboxStateId BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    OutboxId UNIQUEIDENTIFIER NOT NULL,
+    CreatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+    UpdatedAtUtc DATETIME2(3) NULL,
+    Status NVARCHAR(50) NOT NULL DEFAULT 'Pending',
+    ErrorMessage NVARCHAR(MAX) NULL
+);
+
+
+CREATE TABLE dbo.InboxState
+(
+    InboxStateId BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    MessageId UNIQUEIDENTIFIER NOT NULL,
+    ConsumerId NVARCHAR(200) NOT NULL,
+    ReceivedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+    ConsumedAtUtc DATETIME2(3) NULL,
+    Status NVARCHAR(50) NOT NULL DEFAULT 'Pending',
+    ErrorMessage NVARCHAR(MAX) NULL
+);
+
+ALTER TABLE dbo.InboxState
+ADD CreatedAtUtc datetime2 NOT NULL
+    CONSTRAINT DF_InboxState_CreatedAtUtc DEFAULT (SYSUTCDATETIME());
